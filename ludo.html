@@ -1,0 +1,1988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>🎮 MLG LUDO</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0a1a;
+            --bg-secondary: #1a1a3e;
+            --bg-board: #2a1f4a;
+            --bg-cell: #2d234a;
+            --text-primary: #c4b5fd;
+            --text-highlight: #f7d44a;
+            --glow-color: rgba(168, 85, 247, 0.3);
+            --border-color: rgba(168, 85, 247, 0.2);
+            --shadow-color: rgba(0,0,0,0.6);
+            --brand-color: #ff6b6b;
+        }
+
+        body {
+            background: var(--bg-primary);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Rajdhani', sans-serif;
+            padding: 8px;
+            overflow-x: hidden;
+            transition: all 0.5s ease;
+        }
+
+        body.day-mode {
+            --bg-primary: #f0ece4;
+            --bg-secondary: #ffffff;
+            --bg-board: #e8e0d0;
+            --bg-cell: #f5efe0;
+            --text-primary: #2a1f4a;
+            --text-highlight: #7c3aed;
+            --glow-color: rgba(124, 58, 237, 0.15);
+            --border-color: rgba(124, 58, 237, 0.2);
+            --shadow-color: rgba(0,0,0,0.15);
+            --brand-color: #7c3aed;
+        }
+
+        /* === PARTICLES === */
+        #particles-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .game-wrapper {
+            position: relative;
+            z-index: 1;
+            background: var(--bg-secondary);
+            padding: 15px;
+            border-radius: 40px 40px 20px 20px;
+            box-shadow: 0 0 40px var(--glow-color), 0 0 80px rgba(100,50,255,0.05);
+            max-width: 950px;
+            width: 100%;
+            border: 2px solid var(--border-color);
+            transition: all 0.5s ease;
+        }
+
+        /* ===== HEADER WITH MLG LUDO TITLE ===== */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 5px 8px 5px;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .title-main {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #f7d44a, #ff6b6b, #a855f7, #22d3ee, #ff6b6b);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientMove 3s ease-in-out infinite;
+            text-shadow: 0 0 50px rgba(168,85,247,0.3);
+            letter-spacing: 2px;
+        }
+
+        .title-main .mlg {
+            font-size: 2.2rem;
+            background: linear-gradient(135deg, #ff6b6b, #f7d44a, #ff6b6b);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientMove 1.5s ease-in-out infinite;
+        }
+
+        @keyframes gradientMove {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .icon-btn {
+            padding: 5px 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            background: rgba(255,255,255,0.05);
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Rajdhani', sans-serif;
+        }
+
+        .icon-btn:hover {
+            background: rgba(168,85,247,0.2);
+            transform: scale(1.08);
+        }
+        .icon-btn.active {
+            background: rgba(168,85,247,0.3);
+            border-color: #a855f7;
+        }
+
+        /* === SCOREBOARD === */
+        .scoreboard {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0,0,0,0.3);
+            padding: 5px 10px;
+            border-radius: 25px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 6px;
+            flex-wrap: wrap;
+            gap: 3px;
+        }
+
+        .score-item {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 0.55rem;
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .score-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .score-num {
+            font-weight: 900;
+            color: white;
+            font-size: 0.65rem;
+        }
+        .win-rate {
+            font-size: 0.45rem;
+            opacity: 0.6;
+        }
+
+        /* === TURN BAR === */
+        .turn-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0,0,0,0.3);
+            padding: 5px 12px;
+            border-radius: 25px;
+            margin-bottom: 8px;
+            border: 1px solid var(--border-color);
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .turn-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-primary);
+            font-size: 0.65rem;
+            font-weight: 600;
+        }
+
+        .turn-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            animation: pulse-dot 1s ease-in-out infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%,100% { transform: scale(1); box-shadow: 0 0 10px currentColor; }
+            50% { transform: scale(1.3); box-shadow: 0 0 25px currentColor; }
+        }
+
+        .timer {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.65rem;
+            color: var(--text-highlight);
+            font-weight: 900;
+        }
+
+        .turn-actions {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        /* === BOARD === */
+        .board-outer {
+            background: var(--bg-board);
+            padding: 10px;
+            border-radius: 30px;
+            box-shadow: inset 0 -5px 0 rgba(0,0,0,0.3), 0 12px 30px var(--shadow-color);
+            transition: all 0.5s ease;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(10,1fr);
+            gap: 2.5px;
+            background: var(--bg-board);
+            padding: 4px;
+            border-radius: 22px;
+        }
+
+        .cell {
+            aspect-ratio:1/1;
+            background: var(--bg-cell);
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.35rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            position: relative;
+            transition: all 0.3s ease;
+            border: 1px solid var(--border-color);
+            min-height: 32px;
+            padding: 1px;
+        }
+
+        .cell:hover { transform: scale(1.04); z-index: 2; }
+
+        .cell.snake {
+            background: linear-gradient(145deg, #dc2626, #7f1d1d) !important;
+            border-color: #ef4444 !important;
+            box-shadow: 0 0 20px rgba(220,38,38,0.3) !important;
+            color: white !important;
+        }
+
+        .cell.ladder {
+            background: linear-gradient(145deg, #16a34a, #14532d) !important;
+            border-color: #22c55e !important;
+            box-shadow: 0 0 20px rgba(22,163,74,0.3) !important;
+            color: white !important;
+        }
+
+        .cell .cell-label {
+            font-size: 0.3rem;
+            opacity: 0.4;
+            line-height: 1;
+        }
+        .cell .icon { font-size: 0.5rem; line-height: 1; }
+        .cell .board-icon { font-size: 0.6rem; }
+
+        .players-on-cell {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1px;
+            position: absolute;
+            bottom: 1px;
+            right: 1px;
+            justify-content: flex-end;
+            max-width: 100%;
+        }
+
+        .mini-token {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            border: 1.5px solid rgba(255,255,255,0.9);
+            box-shadow: 0 0 10px currentColor;
+            animation: float-token 2s ease-in-out infinite;
+            flex-shrink: 0;
+        }
+        .mini-token.big { width: 12px; height: 12px; border-width: 2px; }
+
+        @keyframes float-token {
+            0%,100% { transform: translateY(0px); }
+            50% { transform: translateY(-3px); }
+        }
+
+        .cell.highlight-turn {
+            border: 2px solid var(--text-highlight);
+            box-shadow: 0 0 25px rgba(247,212,74,0.3);
+        }
+
+        /* === DICE === */
+        .dice-area {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 5px 4px 5px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .dice-container {
+            perspective: 800px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .dice-container:hover { transform: scale(1.03); }
+
+        .dice {
+            width: 55px;
+            height: 55px;
+            background: linear-gradient(145deg, #ffffff, #e0e0e0);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: #1a1a3e;
+            box-shadow: 0 8px 25px var(--shadow-color), inset 0 -3px 0 #b0b0b0;
+            transition: all 0.15s;
+            user-select: none;
+        }
+
+        .dice.rolling {
+            animation: dice-roll 0.7s cubic-bezier(0.34,1.56,0.64,1) forwards;
+        }
+
+        @keyframes dice-roll {
+            0% { transform: rotateX(0deg) rotateY(0deg) scale(1); }
+            30% { transform: rotateX(720deg) rotateY(180deg) scale(1.3); }
+            70% { transform: rotateX(1440deg) rotateY(360deg) scale(1.4); }
+            100% { transform: rotateX(2160deg) rotateY(540deg) scale(1); }
+        }
+
+        .dice-value-display {
+            font-size: 1.5rem;
+            font-weight: 900;
+            color: var(--text-primary);
+            min-width: 35px;
+            text-align: center;
+        }
+
+        .controls {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 7px 14px;
+            border: none;
+            border-radius: 25px;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 700;
+            font-size: 0.55rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-roll {
+            background: linear-gradient(135deg, #a855f7, #7c3aed);
+            color: white;
+            box-shadow: 0 0 25px rgba(168,85,247,0.4);
+            font-size: 0.65rem;
+            padding: 8px 20px;
+        }
+        .btn-roll:hover:not(:disabled) {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 0 45px rgba(168,85,247,0.6);
+        }
+        .btn-roll:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.08);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+        .btn-secondary:hover {
+            background: rgba(168,85,247,0.2);
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: rgba(22,163,74,0.2);
+            color: #22c55e;
+            border: 1px solid rgba(22,163,74,0.2);
+        }
+
+        /* === DICE HISTORY === */
+        .dice-history {
+            display: flex;
+            gap: 2px;
+            align-items: center;
+            background: rgba(0,0,0,0.3);
+            padding: 3px 8px;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+        }
+        .dice-history span {
+            font-size: 0.9rem;
+            opacity: 0.3;
+            transition: all 0.3s;
+        }
+        .dice-history span.recent { opacity: 1; transform: scale(1.2); }
+
+        /* === STATUS === */
+        .status {
+            text-align: center;
+            padding: 6px 10px;
+            color: var(--text-primary);
+            font-size: 0.6rem;
+            font-weight: 600;
+            background: rgba(0,0,0,0.3);
+            border-radius: 20px;
+            margin-top: 6px;
+            border: 1px solid var(--border-color);
+            min-height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .status .highlight {
+            color: var(--text-highlight);
+            font-weight: 900;
+        }
+
+        /* === SETTINGS === */
+        .settings-panel {
+            display: none;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(10px);
+            padding: 12px;
+            border-radius: 20px;
+            margin-top: 8px;
+            border: 1px solid var(--border-color);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .settings-panel.show { display: flex; }
+
+        .setting-group {
+            flex: 1;
+            min-width: 100px;
+        }
+        .setting-group label {
+            color: var(--text-primary);
+            font-size: 0.5rem;
+            font-weight: 700;
+            display: block;
+            margin-bottom: 3px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .setting-group select,
+        .setting-group input[type="range"],
+        .setting-group input[type="number"] {
+            width: 100%;
+            padding: 3px 6px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background: rgba(0,0,0,0.3);
+            color: var(--text-primary);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.55rem;
+            outline: none;
+        }
+        .setting-group input[type="color"] {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            border: 2px solid var(--border-color);
+            cursor: pointer;
+            background: transparent;
+            padding: 2px;
+        }
+
+        /* === ACHIEVEMENT TOAST === */
+        .achievement-toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #1a1a3e, #0d0d2b);
+            border: 2px solid #f7d44a;
+            border-radius: 18px;
+            padding: 12px 20px;
+            color: white;
+            font-family: 'Rajdhani', sans-serif;
+            z-index: 2000;
+            box-shadow: 0 0 50px rgba(247,212,74,0.3);
+            transform: translateX(120%);
+            transition: transform 0.5s cubic-bezier(0.34,1.56,0.64,1);
+            max-width: 280px;
+        }
+        .achievement-toast.show { transform: translateX(0); }
+        .achievement-toast .ach-title {
+            font-weight: 900;
+            color: #f7d44a;
+            font-size: 0.7rem;
+        }
+        .achievement-toast .ach-desc {
+            font-size: 0.55rem;
+            opacity: 0.8;
+        }
+
+        /* === CHAT === */
+        .chat-panel {
+            display: none;
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            width: 260px;
+            max-height: 300px;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(10px);
+            border-radius: 18px;
+            border: 1px solid var(--border-color);
+            padding: 10px;
+            z-index: 500;
+            flex-direction: column;
+        }
+        .chat-panel.show { display: flex; }
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            max-height: 200px;
+            font-size: 0.55rem;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+        }
+        .chat-messages .msg {
+            padding: 3px 6px;
+            margin: 2px 0;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.05);
+        }
+        .chat-input-row {
+            display: flex;
+            gap: 4px;
+        }
+        .chat-input-row input {
+            flex: 1;
+            padding: 4px 8px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background: rgba(0,0,0,0.3);
+            color: white;
+            font-size: 0.55rem;
+            outline: none;
+        }
+        .chat-input-row button {
+            padding: 4px 10px;
+            border: none;
+            border-radius: 12px;
+            background: #a855f7;
+            color: white;
+            cursor: pointer;
+            font-size: 0.55rem;
+        }
+
+        /* === WINNER OVERLAY === */
+        .winner-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(20px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+        .winner-overlay.show { display: flex; animation: fadeIn 0.6s ease; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .winner-box {
+            background: linear-gradient(145deg, #1a1a3e, #0d0d2b);
+            padding: 30px 40px;
+            border-radius: 45px;
+            border: 2px solid rgba(168,85,247,0.3);
+            box-shadow: 0 0 80px rgba(168,85,247,0.3);
+            text-align: center;
+            max-width: 90%;
+        }
+        .winner-box .trophy { font-size: 3.5rem; animation: bounce-trophy 1s ease-in-out infinite; }
+        @keyframes bounce-trophy {
+            0%,100% { transform: translateY(0) rotate(-5deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+        }
+        .winner-box h2 {
+            color: var(--text-highlight);
+            font-size: 1.4rem;
+            margin: 8px 0;
+            font-family: 'Orbitron', sans-serif;
+        }
+        .winner-box .stats-summary {
+            color: var(--text-primary);
+            font-size: 0.65rem;
+            margin: 6px 0;
+        }
+        .btn-play-again {
+            margin-top: 12px;
+            padding: 10px 25px;
+            background: linear-gradient(135deg, #f7d44a, #f59e0b);
+            border: none;
+            border-radius: 25px;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 700;
+            font-size: 0.65rem;
+            cursor: pointer;
+            color: #1a1a3e;
+            box-shadow: 0 0 30px rgba(245,158,11,0.3);
+            transition: all 0.3s;
+        }
+        .btn-play-again:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 50px rgba(245,158,11,0.5);
+        }
+
+        /* === FIREWORKS === */
+        #fireworks {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        /* ===== FOOTER ===== */
+        .footer {
+            text-align: center;
+            padding: 10px 0 2px 0;
+            margin-top: 8px;
+            border-top: 1px solid var(--border-color);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: 1px;
+        }
+
+        .footer .coder-name {
+            background: linear-gradient(135deg, #f7d44a, #ff6b6b, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientMove 2s ease-in-out infinite;
+            font-size: 0.85rem;
+        }
+
+        .footer .heart {
+            display: inline-block;
+            animation: heart-beat 1s ease-in-out infinite;
+        }
+
+        @keyframes heart-beat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+        }
+
+        /* === RESPONSIVE === */
+        @media (max-width: 600px) {
+            .game-wrapper { padding: 8px; border-radius: 25px; }
+            .board-outer { padding: 6px; border-radius: 20px; }
+            .board { gap: 2px; padding: 3px; border-radius: 14px; }
+            .cell { min-height: 22px; border-radius: 4px; font-size: 0.28rem; }
+            .cell .cell-label { font-size: 0.22rem; }
+            .cell .icon { font-size: 0.35rem; }
+            .mini-token { width: 5px; height: 5px; border-width: 1px; }
+            .mini-token.big { width: 8px; height: 8px; }
+            .dice { width: 40px; height: 40px; font-size: 1.2rem; border-radius: 8px; }
+            .title-main { font-size: 1.2rem; }
+            .title-main .mlg { font-size: 1.5rem; }
+            .btn { padding: 4px 10px; font-size: 0.45rem; }
+            .btn-roll { padding: 6px 14px; font-size: 0.5rem; }
+            .turn-info { font-size: 0.5rem; }
+            .timer { font-size: 0.5rem; }
+            .score-item { font-size: 0.4rem; }
+            .score-num { font-size: 0.5rem; }
+            .dice-history span { font-size: 0.7rem; }
+            .dice-value-display { font-size: 1rem; min-width: 25px; }
+            .winner-box { padding: 18px 14px; }
+            .winner-box h2 { font-size: 1rem; }
+            .icon-btn { padding: 3px 6px; font-size: 0.65rem; }
+            .settings-panel { padding: 8px; gap: 6px; }
+            .setting-group { min-width: 70px; }
+            .chat-panel { width: 200px; right: 10px; bottom: 70px; }
+            .achievement-toast { max-width: 180px; padding: 8px 12px; }
+            .achievement-toast .ach-title { font-size: 0.55rem; }
+            .achievement-toast .ach-desc { font-size: 0.45rem; }
+            .footer { font-size: 0.5rem; }
+            .footer .coder-name { font-size: 0.65rem; }
+        }
+
+        @media (max-width: 400px) {
+            .cell { min-height: 16px; border-radius: 3px; }
+            .mini-token { width: 4px; height: 4px; }
+            .dice { width: 32px; height: 32px; font-size: 0.9rem; }
+            .game-wrapper { padding: 5px; }
+            .board-outer { padding: 4px; }
+            .board { gap: 1px; padding: 2px; }
+            .btn { padding: 2px 6px; font-size: 0.35rem; }
+            .btn-roll { padding: 4px 10px; font-size: 0.4rem; }
+            .title-main { font-size: 0.9rem; }
+            .title-main .mlg { font-size: 1.1rem; }
+            .turn-bar { padding: 3px 8px; }
+            .scoreboard { padding: 3px 6px; }
+            .dice-area { gap: 4px; }
+            .dice-container { gap: 4px; }
+            .footer { font-size: 0.4rem; }
+            .footer .coder-name { font-size: 0.5rem; }
+        }
+
+        ::-webkit-scrollbar { width: 3px; }
+        ::-webkit-scrollbar-track { background: var(--bg-primary); }
+        ::-webkit-scrollbar-thumb { background: #a855f7; border-radius: 10px; }
+
+        .hidden { display: none !important; }
+        .flex-center { display: flex; align-items: center; justify-content: center; }
+        .gap-1 { gap: 4px; }
+        .text-xs { font-size: 0.5rem; }
+        .op-5 { opacity: 0.5; }
+    </style>
+</head>
+<body>
+
+    <!-- PARTICLES -->
+    <canvas id="particles-canvas"></canvas>
+
+    <!-- FIREWORKS -->
+    <canvas id="fireworks"></canvas>
+
+    <!-- ACHIEVEMENT TOAST -->
+    <div class="achievement-toast" id="achievementToast">
+        <div class="ach-title">🏆 Achievement Unlocked!</div>
+        <div class="ach-desc" id="achDesc">First Win!</div>
+    </div>
+
+    <!-- CHAT PANEL -->
+    <div class="chat-panel" id="chatPanel">
+        <div class="chat-messages" id="chatMessages">
+            <div class="msg">👋 Welcome to MLG LUDO!</div>
+        </div>
+        <div class="chat-input-row">
+            <input type="text" id="chatInput" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendChat()">
+            <button onclick="sendChat()">Send</button>
+        </div>
+    </div>
+
+    <!-- WINNER OVERLAY -->
+    <div class="winner-overlay" id="winnerOverlay">
+        <div class="winner-box">
+            <div class="trophy">🏆</div>
+            <h2 id="winnerName">Player 1 Wins!</h2>
+            <div class="stats-summary" id="winnerStats">🔥 5 wins • 80% win rate</div>
+            <button class="btn-play-again" onclick="restartGame()">🔄 Play Again</button>
+        </div>
+    </div>
+
+    <!-- GAME WRAPPER -->
+    <div class="game-wrapper">
+        <!-- HEADER with MLG LUDO Title -->
+        <div class="header">
+            <div class="title-main">
+                <span class="mlg">MLG</span> LUDO
+            </div>
+            <div class="header-controls">
+                <button class="icon-btn" onclick="toggleSettings()" title="Settings">⚙️</button>
+                <button class="icon-btn" onclick="toggleTheme()" title="Day/Night" id="themeBtn">🌙</button>
+                <button class="icon-btn" onclick="toggleSound()" title="Sound" id="soundBtn">🔊</button>
+                <button class="icon-btn" onclick="toggleSpeed()" title="Speed" id="speedBtn">⚡</button>
+                <button class="icon-btn" onclick="toggleChat()" title="Chat">💬</button>
+                <button class="icon-btn" onclick="shareScore()" title="Share">📤</button>
+            </div>
+        </div>
+
+        <!-- SCOREBOARD -->
+        <div class="scoreboard" id="scoreBoard">
+            <div class="score-item"><span class="score-dot" style="background:#ef4444;"></span> P1: <span class="score-num" id="score0">0</span> <span class="win-rate" id="rate0"></span></div>
+            <div class="score-item"><span class="score-dot" style="background:#3b82f6;"></span> P2: <span class="score-num" id="score1">0</span> <span class="win-rate" id="rate1"></span></div>
+            <div class="score-item"><span class="score-dot" style="background:#22c55e;"></span> P3: <span class="score-num" id="score2">0</span> <span class="win-rate" id="rate2"></span></div>
+            <div class="score-item"><span class="score-dot" style="background:#f59e0b;"></span> P4: <span class="score-num" id="score3">0</span> <span class="win-rate" id="rate3"></span></div>
+            <div class="score-item" style="border-left:1px solid var(--border-color);padding-left:6px;">
+                🎮 <span class="score-num" id="totalGames">0</span>
+                <span class="win-rate" id="streakDisplay">🔥 0</span>
+            </div>
+        </div>
+
+        <!-- TURN BAR -->
+        <div class="turn-bar">
+            <div class="turn-info">
+                <span>🎯 Turn:</span>
+                <span class="turn-dot" id="turnDot" style="background:#ef4444;color:#ef4444;"></span>
+                <span id="turnText">Player 1</span>
+                <span style="font-size:0.45rem;opacity:0.5;" id="playerType">(You)</span>
+            </div>
+            <div class="turn-actions">
+                <span class="timer" id="timer">⏱️ 10s</span>
+                <button class="btn btn-secondary" onclick="skipBotTurn()" style="font-size:0.45rem;padding:3px 8px;">⏩ Skip</button>
+                <button class="btn btn-secondary" onclick="undoMove()" style="font-size:0.45rem;padding:3px 8px;">↩️ Undo</button>
+                <button class="btn btn-secondary" onclick="redoMove()" style="font-size:0.45rem;padding:3px 8px;">↪️ Redo</button>
+            </div>
+        </div>
+
+        <!-- BOARD -->
+        <div class="board-outer">
+            <div class="board" id="board"></div>
+        </div>
+
+        <!-- DICE -->
+        <div class="dice-area">
+            <div class="dice-container" onclick="rollDice()">
+                <div class="dice" id="dice">
+                    <span id="diceValue" style="font-size:1.8rem;">⚀</span>
+                </div>
+                <div class="dice-value-display" id="diceNumber">-</div>
+            </div>
+            <div class="controls">
+                <button class="btn btn-roll" id="rollBtn" onclick="rollDice()">🎲 Roll</button>
+                <button class="btn btn-secondary" onclick="restartGame()">⟳ Restart</button>
+            </div>
+            <div class="dice-history" id="diceHistory">
+                <span>📜</span>
+                <span id="hist1">⚀</span>
+                <span id="hist2">⚀</span>
+                <span id="hist3">⚀</span>
+                <span id="hist4">⚀</span>
+                <span id="hist5">⚀</span>
+            </div>
+        </div>
+
+        <!-- SETTINGS -->
+        <div class="settings-panel" id="settingsPanel">
+            <div class="setting-group">
+                <label>🎯 Mode</label>
+                <select id="modeSelect" onchange="setMode(this.value)">
+                    <option value="bot">🤖 Bot (1v3)</option>
+                    <option value="2p">👥 2 Players</option>
+                    <option value="4p">👨‍👩‍👧‍👦 4 Players</option>
+                    <option value="tournament">🏆 Tournament</option>
+                </select>
+            </div>
+            <div class="setting-group">
+                <label>🎨 Theme</label>
+                <select id="boardTheme" onchange="changeBoardTheme(this.value)">
+                    <option value="classic">🏛️ Classic</option>
+                    <option value="jungle">🌴 Jungle</option>
+                    <option value="space">🚀 Space</option>
+                    <option value="ocean">🌊 Ocean</option>
+                    <option value="neon">💜 Neon</option>
+                    <option value="gold">✨ Gold</option>
+                </select>
+            </div>
+            <div class="setting-group">
+                <label>🎯 Target</label>
+                <select id="targetScore" onchange="setTarget(this.value)">
+                    <option value="50">50 (Short)</option>
+                    <option value="75">75 (Medium)</option>
+                    <option value="100">100 (Full)</option>
+                    <option value="150">150 (Epic)</option>
+                </select>
+            </div>
+            <div class="setting-group">
+                <label>⏱️ Timer</label>
+                <select id="timerSetting" onchange="setTimerSetting(this.value)">
+                    <option value="10">10 sec</option>
+                    <option value="15">15 sec</option>
+                    <option value="20">20 sec</option>
+                    <option value="30">30 sec</option>
+                </select>
+            </div>
+            <div class="setting-group">
+                <label>🎨 Your Color</label>
+                <input type="color" id="playerColor" value="#ef4444" onchange="changePlayerColor(this.value)">
+            </div>
+            <div class="setting-group">
+                <label>🎲 Dice Style</label>
+                <select id="diceStyle" onchange="changeDiceStyle(this.value)">
+                    <option value="classic">Classic</option>
+                    <option value="modern">Modern</option>
+                    <option value="neon">Neon</option>
+                    <option value="gold">Gold</option>
+                    <option value="crystal">Crystal</option>
+                </select>
+            </div>
+            <div class="setting-group">
+                <label>🌐 Language</label>
+                <select id="langSelect" onchange="changeLanguage(this.value)">
+                    <option value="ur">🇵🇰 Urdu</option>
+                    <option value="en">🇬🇧 English</option>
+                    <option value="hi">🇮🇳 Hindi</option>
+                    <option value="ar">🇸🇦 Arabic</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- STATUS -->
+        <div class="status" id="status">
+            🎯 Click <span class="highlight">Roll</span> to start the game!
+        </div>
+
+        <!-- ===== FOOTER ===== -->
+        <div class="footer">
+            Made with <span class="heart">❤️</span> by 
+            <span class="coder-name">MUBASHIR THE CODER 💸</span>
+        </div>
+    </div>
+
+    <script>
+        // =====================================================================
+        //  CONFIGURATION
+        // =====================================================================
+        const BOARD_SIZE = 10;
+        const PLAYER_COLORS = ['#ef4444', '#3b82f6', '#22c55e', '#f59e0b'];
+        const PLAYER_NAMES = ['Player 1', 'Player 2', 'Player 3', 'Player 4'];
+        const DICE_FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+
+        const SNAKES = { 98: 78, 95: 75, 93: 73, 87: 24, 64: 60, 62: 19, 54: 34, 42: 20, 17: 7 };
+        const LADDERS = { 9: 31, 16: 47, 28: 84, 36: 44, 51: 67, 71: 91, 80: 100 };
+
+        const BOARD_THEMES = {
+            classic: { bg: '#2a1f4a', cell: '#2d234a' },
+            jungle: { bg: '#1a3a1a', cell: '#2a4a2a' },
+            space: { bg: '#0a0a2a', cell: '#1a1a4a' },
+            ocean: { bg: '#0a2a3a', cell: '#1a3a5a' },
+            neon: { bg: '#1a0a2a', cell: '#2a1a4a' },
+            gold: { bg: '#3a2a0a', cell: '#4a3a1a' }
+        };
+
+        const LANGUAGES = {
+            ur: {
+                roll: 'پانسہ پھینکیں',
+                status: 'کھیل شروع کریں',
+                win: 'جیت گئے!',
+                turn: 'باری',
+                bot: 'بوٹ',
+                you: 'آپ',
+                restart: 'دوبارہ شروع کریں'
+            },
+            en: {
+                roll: 'Roll Dice',
+                status: 'Start the game',
+                win: 'Wins!',
+                turn: 'Turn',
+                bot: 'Bot',
+                you: 'You',
+                restart: 'Restart'
+            },
+            hi: {
+                roll: 'पासा फेंको',
+                status: 'खेल शुरू करो',
+                win: 'जीत गए!',
+                turn: 'बारी',
+                bot: 'बॉट',
+                you: 'आप',
+                restart: 'फिर से शुरू करें'
+            },
+            ar: {
+                roll: 'رمي النرد',
+                status: 'ابدأ اللعبة',
+                win: 'فاز!',
+                turn: 'دور',
+                bot: 'روبوت',
+                you: 'أنت',
+                restart: 'إعادة التشغيل'
+            }
+        };
+
+        // =====================================================================
+        //  STATE
+        // =====================================================================
+        let players = [
+            { pos: 0, color: PLAYER_COLORS[0], name: PLAYER_NAMES[0], isBot: false, gamesPlayed: 0, wins: 0, streak: 0 },
+            { pos: 0, color: PLAYER_COLORS[1], name: PLAYER_NAMES[1], isBot: false, gamesPlayed: 0, wins: 0, streak: 0 },
+            { pos: 0, color: PLAYER_COLORS[2], name: PLAYER_NAMES[2], isBot: false, gamesPlayed: 0, wins: 0, streak: 0 },
+            { pos: 0, color: PLAYER_COLORS[3], name: PLAYER_NAMES[3], isBot: false, gamesPlayed: 0, wins: 0, streak: 0 }
+        ];
+
+        let scores = [0, 0, 0, 0];
+        let currentTurn = 0;
+        let gameOver = false;
+        let isRolling = false;
+        let gameMode = 'bot';
+        let targetScore = 100;
+        let timerDuration = 10;
+        let timeLeft = 10;
+        let timerInterval = null;
+        let diceHistory = [];
+        let moveHistory = [];
+        let redoStack = [];
+        let totalGames = 0;
+        let soundEnabled = true;
+        let speedMode = false;
+        let isDayMode = false;
+        let currentBoardTheme = 'classic';
+        let currentLang = 'ur';
+        let achievements = [];
+        let chatMessages = [];
+        let streakCount = 0;
+        let lastWinner = -1;
+
+        // =====================================================================
+        //  DOM REFS
+        // =====================================================================
+        const boardEl = document.getElementById('board');
+        const diceEl = document.getElementById('dice');
+        const diceValueEl = document.getElementById('diceValue');
+        const diceNumberEl = document.getElementById('diceNumber');
+        const statusEl = document.getElementById('status');
+        const turnText = document.getElementById('turnText');
+        const turnDot = document.getElementById('turnDot');
+        const rollBtn = document.getElementById('rollBtn');
+        const timerEl = document.getElementById('timer');
+        const winnerOverlay = document.getElementById('winnerOverlay');
+        const winnerName = document.getElementById('winnerName');
+        const winnerStats = document.getElementById('winnerStats');
+        const scoreEls = [document.getElementById('score0'), document.getElementById('score1'), document.getElementById(
+                'score2'), document.getElementById('score3')];
+        const rateEls = [document.getElementById('rate0'), document.getElementById('rate1'), document.getElementById(
+                'rate2'), document.getElementById('rate3')];
+        const totalGamesEl = document.getElementById('totalGames');
+        const streakDisplay = document.getElementById('streakDisplay');
+        const playerTypeEl = document.getElementById('playerType');
+        const achievementToast = document.getElementById('achievementToast');
+        const achDesc = document.getElementById('achDesc');
+        const settingsPanel = document.getElementById('settingsPanel');
+        const chatPanel = document.getElementById('chatPanel');
+        const chatMessagesEl = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+
+        // =====================================================================
+        //  AUDIO SYSTEM
+        // =====================================================================
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new(window.AudioContext || window.webkitAudioContext)();
+        }
+
+        function playTone(freq, dur, type = 'sine', vol = 0.12) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const o = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                o.type = type;
+                o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                g.gain.setValueAtTime(vol, audioCtx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+                o.connect(g);
+                g.connect(audioCtx.destination);
+                o.start();
+                o.stop(audioCtx.currentTime + dur);
+            } catch (e) {}
+        }
+
+        function playDiceSound() {
+            playTone(800, 0.04, 'square', 0.04);
+            setTimeout(() => playTone(1000, 0.04, 'square', 0.04), 40);
+            setTimeout(() => playTone(1200, 0.04, 'square', 0.04), 80);
+        }
+
+        function playSnakeSound() { playTone(200, 0.3, 'sawtooth', 0.08);
+            setTimeout(() => playTone(150, 0.3, 'sawtooth', 0.08), 150); }
+
+        function playLadderSound() {
+            playTone(600, 0.08, 'sine', 0.08);
+            setTimeout(() => playTone(800, 0.08, 'sine', 0.08), 80);
+            setTimeout(() => playTone(1000, 0.12, 'sine', 0.08), 160);
+        }
+
+        function playWinSound() {
+            [523, 659, 784, 1047].forEach((n, i) => setTimeout(() => playTone(n, 0.15, 'sine', 0.1), i * 120));
+        }
+
+        function playAchievementSound() {
+            [523, 659, 784].forEach((n, i) => setTimeout(() => playTone(n, 0.12, 'sine', 0.08), i * 80));
+        }
+
+        function playBgMusic() {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const o = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                o.type = 'sine';
+                o.frequency.setValueAtTime(220, audioCtx.currentTime);
+                o.frequency.linearRampToValueAtTime(440, audioCtx.currentTime + 4);
+                g.gain.setValueAtTime(0.03, audioCtx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 4);
+                o.connect(g);
+                g.connect(audioCtx.destination);
+                o.start();
+                o.stop(audioCtx.currentTime + 4);
+            } catch (e) {}
+        }
+
+        // =====================================================================
+        //  PARTICLES
+        // =====================================================================
+        let pCanvas, pCtx, particles = [];
+
+        function initParticles() {
+            pCanvas = document.getElementById('particles-canvas');
+            pCtx = pCanvas.getContext('2d');
+            pCanvas.width = window.innerWidth;
+            pCanvas.height = window.innerHeight;
+            for (let i = 0; i < 80; i++) {
+                particles.push({
+                    x: Math.random() * pCanvas.width,
+                    y: Math.random() * pCanvas.height,
+                    r: Math.random() * 2 + 0.5,
+                    dx: (Math.random() - 0.5) * 0.6,
+                    dy: (Math.random() - 0.5) * 0.6,
+                    o: Math.random() * 0.5 + 0.2
+                });
+            }
+            animateParticles();
+        }
+
+        function animateParticles() {
+            if (!pCtx) return;
+            pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+            particles.forEach(p => {
+                p.x += p.dx;
+                p.y += p.dy;
+                if (p.x < 0 || p.x > pCanvas.width) p.dx *= -1;
+                if (p.y < 0 || p.y > pCanvas.height) p.dy *= -1;
+                pCtx.beginPath();
+                pCtx.arc(p.x, p.y, p.r, 0, 2 * Math.PI);
+                pCtx.fillStyle = `rgba(168,85,247,${p.o})`;
+                pCtx.fill();
+            });
+            requestAnimationFrame(animateParticles);
+        }
+
+        // =====================================================================
+        //  SETTINGS
+        // =====================================================================
+        function toggleSettings() { settingsPanel.classList.toggle('show'); }
+
+        function toggleTheme() {
+            isDayMode = !isDayMode;
+            document.body.classList.toggle('day-mode');
+            document.getElementById('themeBtn').textContent = isDayMode ? '🌙' : '☀️';
+            saveData();
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundBtn').textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled) playBgMusic();
+            saveData();
+        }
+
+        function toggleSpeed() {
+            speedMode = !speedMode;
+            document.getElementById('speedBtn').textContent = speedMode ? '⚡' : '🐢';
+            statusEl.innerHTML = speedMode ?
+                '⚡ <span class="highlight">Speed Mode</span> ON - 2x Faster!' :
+                '🐢 <span class="highlight">Normal Mode</span>';
+            setTimeout(() => updateUI(), 1200);
+            saveData();
+        }
+
+        function toggleChat() {
+            chatPanel.classList.toggle('show');
+            if (chatPanel.classList.contains('show')) chatInput.focus();
+        }
+
+        function sendChat() {
+            const msg = chatInput.value.trim();
+            if (!msg) return;
+            chatMessages.push({ player: players[currentTurn].name, msg, time: new Date().toLocaleTimeString() });
+            renderChat();
+            chatInput.value = '';
+            if (players.some(p => p.isBot)) {
+                setTimeout(() => {
+                    const bot = players.find(p => p.isBot);
+                    if (bot) {
+                        const replies = ['Good luck!', 'Nice move!', 'I am watching you 👀', 'This is fun!',
+                            'You are good!', 'Try to beat me!'
+                        ];
+                        chatMessages.push({ player: bot.name, msg: replies[Math.floor(Math.random() * replies
+                            .length)], time: new Date().toLocaleTimeString() });
+                        renderChat();
+                    }
+                }, 1000 + Math.random() * 2000);
+            }
+            saveData();
+        }
+
+        function renderChat() {
+            chatMessagesEl.innerHTML = chatMessages.slice(-20).map(m =>
+                `<div class="msg"><b>${m.player}:</b> ${m.msg} <span class="op-5 text-xs">${m.time}</span></div>`
+            ).join('');
+            chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+        }
+
+        function shareScore() {
+            const text = `🎮 MLG LUDO - I have ${scores[0]} wins! Can you beat me? 🏆 Play now!`;
+            if (navigator.share) {
+                navigator.share({ title: 'MLG LUDO', text }).catch(() => {});
+            } else {
+                navigator.clipboard.writeText(text).then(() => {
+                    statusEl.innerHTML = '📤 Score copied to clipboard! Share with friends!';
+                    setTimeout(() => updateUI(), 2000);
+                });
+            }
+        }
+
+        function setMode(mode) {
+            gameMode = mode;
+            if (mode === 'bot') { players[0].isBot = false;
+                players[1].isBot = true;
+                players[2].isBot = true;
+                players[3].isBot = true; } else if (mode === '2p') { players[0].isBot = false;
+                players[1].isBot = false;
+                players[2].isBot = true;
+                players[3].isBot = true; } else if (mode === 'tournament') {
+                players[0].isBot = false;
+                players[1].isBot = false;
+                players[2].isBot = false;
+                players[3].isBot = false;
+                targetScore = 75;
+                document.getElementById('targetScore').value = '75';
+                statusEl.innerHTML = '🏆 <span class="highlight">Tournament Mode</span> - 4 Players, First to 75 wins!';
+            } else { players[0].isBot = false;
+                players[1].isBot = false;
+                players[2].isBot = false;
+                players[3].isBot = false; }
+            players.forEach((p, i) => p.name = PLAYER_NAMES[i]);
+            if (mode === 'bot') players[0].name = 'You';
+            if (mode === '2p') { players[0].name = 'You';
+                players[1].name = 'Friend'; }
+            restartGame();
+            saveData();
+        }
+
+        function setTarget(val) {
+            targetScore = parseInt(val);
+            statusEl.innerHTML = `🎯 Target set to <span class="highlight">${targetScore}</span>`;
+            setTimeout(() => updateUI(), 1000);
+            saveData();
+        }
+
+        function setTimerSetting(val) {
+            timerDuration = parseInt(val);
+            saveData();
+        }
+
+        function changeBoardTheme(theme) {
+            currentBoardTheme = theme;
+            const t = BOARD_THEMES[theme];
+            if (t) {
+                document.documentElement.style.setProperty('--bg-board', t.bg);
+                document.documentElement.style.setProperty('--bg-cell', t.cell);
+            }
+            saveData();
+        }
+
+        function changePlayerColor(color) {
+            players[0].color = color;
+            saveData();
+            renderPlayers();
+        }
+
+        function changeDiceStyle(style) {
+            const d = document.querySelector('.dice');
+            const styles = {
+                classic: { bg: 'linear-gradient(145deg, #ffffff, #e0e0e0)', color: '#1a1a3e',
+                shadow: '0 8px 25px rgba(0,0,0,0.5)' },
+                modern: { bg: 'linear-gradient(145deg, #1a1a3e, #0d0d2b)', color: '#f7d44a',
+                shadow: '0 0 30px rgba(168,85,247,0.3)' },
+                neon: { bg: 'linear-gradient(145deg, #00ff88, #00cc66)', color: '#0a0a1a',
+                shadow: '0 0 40px rgba(0,255,136,0.5)' },
+                gold: { bg: 'linear-gradient(145deg, #ffd700, #b8860b)', color: '#1a1a3e',
+                shadow: '0 0 40px rgba(255,215,0,0.5)' },
+                crystal: { bg: 'linear-gradient(145deg, #87CEEB, #00BFFF)', color: '#0a0a2a',
+                shadow: '0 0 40px rgba(135,206,235,0.5)' }
+            };
+            const s = styles[style] || styles.classic;
+            d.style.background = s.bg;
+            d.style.color = s.color;
+            d.style.boxShadow = s.shadow;
+            saveData();
+        }
+
+        function changeLanguage(lang) {
+            currentLang = lang;
+            const t = LANGUAGES[lang] || LANGUAGES.en;
+            document.getElementById('rollBtn').textContent = t.roll;
+            saveData();
+        }
+
+        // =====================================================================
+        //  ACHIEVEMENTS
+        // =====================================================================
+        const ACH_LIST = [
+            { id: 'first_win', title: 'First Victory!', desc: 'Win your first game', check: () => scores.some(s => s >
+                    0) },
+            { id: 'win_5', title: 'Five Wins!', desc: 'Win 5 games total', check: () => scores.reduce((a, b) => a + b,
+                    0) >= 5 },
+            { id: 'win_10', title: 'Champion!', desc: 'Win 10 games total', check: () => scores.reduce((a, b) => a + b,
+                    0) >= 10 },
+            { id: 'win_25', title: 'Legend!', desc: 'Win 25 games total', check: () => scores.reduce((a, b) => a + b,
+                    0) >= 25 },
+            { id: 'streak_3', title: 'On Fire!', desc: 'Win 3 games in a row', check: () => streakCount >= 3 },
+            { id: 'streak_5', title: 'Unstoppable!', desc: 'Win 5 games in a row', check: () => streakCount >= 5 },
+            { id: 'streak_10', title: 'God Mode!', desc: 'Win 10 games in a row', check: () => streakCount >= 10 },
+            { id: 'snake_survivor', title: 'Snake Survivor!', desc: 'Land on a snake and survive', check: () => false },
+            { id: 'ladder_climber', title: 'Ladder Climber!', desc: 'Use a ladder to win', check: () => false },
+            { id: 'bot_master', title: 'Bot Master!', desc: 'Win in Bot mode', check: () => gameMode === 'bot' &&
+                    gameOver },
+            { id: 'speed_demon', title: 'Speed Demon!', desc: 'Win in Speed mode', check: () => speedMode && gameOver },
+            { id: 'tournament_win', title: 'Tournament Champion!', desc: 'Win Tournament mode', check: () =>
+                    gameMode === 'tournament' && gameOver },
+            { id: 'perfect_100', title: 'Perfect Finish!', desc: 'Win from position 100', check: () => gameOver &&
+                    players[currentTurn].pos === 100 },
+        ];
+
+        function checkAchievements() {
+            ACH_LIST.forEach(a => {
+                if (!achievements.includes(a.id) && a.check()) {
+                    unlockAchievement(a);
+                }
+            });
+        }
+
+        function unlockAchievement(a) {
+            if (achievements.includes(a.id)) return;
+            achievements.push(a.id);
+            playAchievementSound();
+            achDesc.textContent = `${a.title} - ${a.desc}`;
+            achievementToast.classList.add('show');
+            setTimeout(() => achievementToast.classList.remove('show'), 3500);
+            saveData();
+        }
+
+        // =====================================================================
+        //  BOARD
+        // =====================================================================
+        function buildBoard() {
+            boardEl.innerHTML = '';
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const even = r % 2 === 0;
+                    const num = even ? (BOARD_SIZE - r) * BOARD_SIZE - c : (BOARD_SIZE - r) * BOARD_SIZE - (BOARD_SIZE -
+                        1 - c);
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.dataset.cell = num;
+                    cell.id = `cell-${num}`;
+
+                    const label = document.createElement('span');
+                    label.className = 'cell-label';
+                    label.textContent = num;
+                    cell.appendChild(label);
+
+                    const icon = document.createElement('span');
+                    icon.className = 'icon';
+                    if (SNAKES[num]) { cell.classList.add('snake');
+                        icon.textContent = '🐍'; } else if (LADDERS[num]) { cell.classList.add('ladder');
+                        icon.textContent = '🪜'; } else icon.textContent = '';
+                    cell.appendChild(icon);
+
+                    const tc = document.createElement('div');
+                    tc.className = 'players-on-cell';
+                    tc.id = `tokens-${num}`;
+                    cell.appendChild(tc);
+                    boardEl.appendChild(cell);
+                }
+            }
+        }
+
+        // =====================================================================
+        //  RENDER
+        // =====================================================================
+        function renderPlayers() {
+            document.querySelectorAll('.players-on-cell').forEach(el => el.innerHTML = '');
+            players.forEach((p, i) => {
+                const c = document.getElementById(`tokens-${p.pos+1}`);
+                if (c) {
+                    const t = document.createElement('div');
+                    t.className = 'mini-token' + (i === 0 ? ' big' : '');
+                    t.style.background = p.color;
+                    t.style.color = p.color;
+                    t.style.boxShadow = `0 0 15px ${p.color}`;
+                    t.title = p.name;
+                    c.appendChild(t);
+                }
+            });
+            document.querySelectorAll('.cell').forEach(el => el.classList.remove('highlight-turn'));
+            const el = document.getElementById(`cell-${players[currentTurn].pos+1}`);
+            if (el) el.classList.add('highlight-turn');
+        }
+
+        function updateUI() {
+            const p = players[currentTurn];
+            turnText.textContent = p.name;
+            turnDot.style.color = p.color;
+            turnDot.style.background = p.color;
+            playerTypeEl.textContent = p.isBot ? '(Bot)' : '(You)';
+            playerTypeEl.style.color = p.isBot ? '#8b7ab8' : '#22c55e';
+            renderPlayers();
+            updateScores();
+
+            const lang = LANGUAGES[currentLang] || LANGUAGES.en;
+            if (gameOver) {
+                statusEl.innerHTML = `🏆 <span class="highlight">${p.name}</span> ${lang.win} 🎉`;
+                rollBtn.disabled = true;
+                clearInterval(timerInterval);
+                timerEl.textContent = '⏱️ 0s';
+            } else {
+                if (p.isBot) {
+                    statusEl.innerHTML = `🤖 <span class="highlight">${p.name}</span> (${lang.bot}) is thinking...`;
+                } else {
+                    statusEl.innerHTML = `🎯 <span class="highlight">${p.name}</span>'s ${lang.turn}. ${lang.roll}!`;
+                }
+                rollBtn.disabled = p.isBot || isRolling;
+                if (!p.isBot && !isRolling) startTimer();
+            }
+        }
+
+        function updateScores() {
+            scores.forEach((s, i) => {
+                if (scoreEls[i]) scoreEls[i].textContent = s;
+                const rate = players[i].gamesPlayed > 0 ? Math.round((s / players[i].gamesPlayed) * 100) : 0;
+                if (rateEls[i]) rateEls[i].textContent = rate > 0 ? `${rate}%` : '';
+            });
+            totalGamesEl.textContent = totalGames;
+            streakDisplay.textContent = `🔥 ${streakCount}`;
+        }
+
+        // =====================================================================
+        //  TIMER
+        // =====================================================================
+        function startTimer() {
+            clearInterval(timerInterval);
+            if (gameOver) return;
+            const dur = speedMode ? Math.max(3, timerDuration - 5) : timerDuration;
+            timeLeft = dur;
+            timerEl.textContent = `⏱️ ${timeLeft}s`;
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerEl.textContent = `⏱️ ${timeLeft}s`;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    if (!gameOver && !isRolling) {
+                        if (players[currentTurn].isBot) {
+                            rollDice();
+                        } else {
+                            statusEl.innerHTML = `⏰ Time up! <span class="highlight">${players[currentTurn].name}</span> loses turn!`;
+                            setTimeout(() => nextTurn(), 500);
+                        }
+                    }
+                }
+            }, 1000);
+        }
+
+        // =====================================================================
+        //  DICE
+        // =====================================================================
+        function rollDice() {
+            if (gameOver || isRolling) return;
+            if (players[currentTurn].isBot && gameMode !== 'bot' && gameMode !== '2p') {
+                if (gameMode === '4p' || gameMode === 'tournament') return;
+            }
+
+            isRolling = true;
+            rollBtn.disabled = true;
+            diceEl.classList.remove('rolling');
+            clearInterval(timerInterval);
+            playDiceSound();
+
+            let count = 0;
+            const max = speedMode ? 6 : 10;
+            const interval = setInterval(() => {
+                const r = Math.floor(Math.random() * 6);
+                diceValueEl.textContent = DICE_FACES[r];
+                diceNumberEl.textContent = r + 1;
+                count++;
+                if (count > max) {
+                    clearInterval(interval);
+                    const val = Math.floor(Math.random() * 6) + 1;
+                    diceValueEl.textContent = DICE_FACES[val - 1];
+                    diceNumberEl.textContent = val;
+                    diceEl.classList.add('rolling');
+                    setTimeout(() => {
+                        diceEl.classList.remove('rolling');
+                        movePlayer(val);
+                    }, 500);
+                }
+            }, speedMode ? 40 : 60);
+        }
+
+        // =====================================================================
+        //  AI
+        // =====================================================================
+        function getAIMove(idx) {
+            const p = players[idx];
+            const pos = p.pos;
+            let best = 1,
+                bestScore = -999;
+            for (let d = 1; d <= 6; d++) {
+                let np = pos + d;
+                if (np >= targetScore) return d;
+                let score = 0;
+                if (LADDERS[np]) { score += 15;
+                    const end = LADDERS[np];
+                    if (end >= targetScore) score += 25; }
+                if (SNAKES[np]) score -= 20;
+                for (let l in LADDERS) { const dist = parseInt(l) - np; if (dist > 0 && dist <= 3) score += (4 - dist) *
+                        2; }
+                for (let s in SNAKES) { const dist = parseInt(s) - np; if (dist > 0 && dist <= 2) score -= (3 - dist) *
+                        6; }
+                score += Math.random() * 4;
+                if (score > bestScore) { bestScore = score;
+                    best = d; }
+            }
+            return best;
+        }
+
+        // =====================================================================
+        //  MOVE
+        // =====================================================================
+        function movePlayer(diceValue) {
+            const p = players[currentTurn];
+            let np = p.pos + diceValue;
+
+            moveHistory.push({ playerIdx: currentTurn, oldPos: p.pos, dice: diceValue });
+            redoStack = [];
+
+            diceHistory.unshift(DICE_FACES[diceValue - 1]);
+            if (diceHistory.length > 5) diceHistory.pop();
+            updateDiceHistory();
+
+            if (np >= targetScore) {
+                np = targetScore;
+                p.pos = np;
+                gameOver = true;
+                scores[currentTurn]++;
+                players[currentTurn].gamesPlayed++;
+                totalGames++;
+                streakCount = (lastWinner === currentTurn) ? streakCount + 1 : 1;
+                lastWinner = currentTurn;
+                renderPlayers();
+                updateUI();
+                playWinSound();
+                checkAchievements();
+                setTimeout(() => showWinner(), 300);
+                isRolling = false;
+                rollBtn.disabled = true;
+                return;
+            }
+
+            let snakeOrLadder = false;
+            let msg = '';
+            if (SNAKES[np]) {
+                np = SNAKES[np];
+                snakeOrLadder = true;
+                playSnakeSound();
+                msg = `🐍 <span class="highlight">${p.name}</span> got bitten! Down to ${np}`;
+                if (np < 10) setTimeout(() => { if (!gameOver) unlockAchievement(ACH_LIST.find(a => a.id ===
+                        'snake_survivor')); }, 500);
+            } else if (LADDERS[np]) {
+                np = LADDERS[np];
+                snakeOrLadder = true;
+                playLadderSound();
+                msg = `🪜 <span class="highlight">${p.name}</span> climbed! Up to ${np}`;
+                if (np >= targetScore - 10) setTimeout(() => { if (!gameOver) unlockAchievement(ACH_LIST.find(a => a
+                        .id === 'ladder_climber')); }, 500);
+            } else {
+                msg = `🎲 <span class="highlight">${p.name}</span> rolled ${diceValue} → ${np}`;
+            }
+
+            p.pos = np;
+            statusEl.innerHTML = msg;
+            renderPlayers();
+            updateUI();
+
+            if (!gameOver && np === targetScore) {
+                gameOver = true;
+                scores[currentTurn]++;
+                players[currentTurn].gamesPlayed++;
+                totalGames++;
+                streakCount = (lastWinner === currentTurn) ? streakCount + 1 : 1;
+                lastWinner = currentTurn;
+                playWinSound();
+                checkAchievements();
+                setTimeout(() => showWinner(), 300);
+                isRolling = false;
+                rollBtn.disabled = true;
+                return;
+            }
+
+            const delay = speedMode ? (snakeOrLadder ? 300 : 150) : (snakeOrLadder ? 700 : 350);
+            setTimeout(() => {
+                if (!gameOver) nextTurn();
+                isRolling = false;
+                rollBtn.disabled = gameOver;
+            }, delay);
+        }
+
+        // =====================================================================
+        //  NEXT TURN
+        // =====================================================================
+        function nextTurn() {
+            if (gameOver) return;
+            let next = (currentTurn + 1) % 4;
+            let attempts = 0;
+            while (attempts < 4) {
+                if (!players[next].isBot || gameMode === '4p' || gameMode === 'tournament') break;
+                next = (next + 1) % 4;
+                attempts++;
+            }
+            currentTurn = next;
+            updateUI();
+
+            if (players[currentTurn].isBot && (gameMode === 'bot' || gameMode === '2p')) {
+                const delay = speedMode ? 200 : 500;
+                setTimeout(() => {
+                    if (!gameOver && !isRolling) {
+                        rollDice();
+                    }
+                }, delay);
+            }
+        }
+
+        // =====================================================================
+        //  UNDO / REDO
+        // =====================================================================
+        function undoMove() {
+            if (gameOver || isRolling || moveHistory.length === 0) return;
+            const last = moveHistory.pop();
+            redoStack.push(last);
+            players[last.playerIdx].pos = last.oldPos;
+            statusEl.innerHTML = `↩️ Undo for ${players[last.playerIdx].name}`;
+            renderPlayers();
+            updateUI();
+            saveData();
+        }
+
+        function redoMove() {
+            if (gameOver || isRolling || redoStack.length === 0) return;
+            const last = redoStack.pop();
+            const p = players[last.playerIdx];
+            const newPos = p.pos + last.dice;
+            if (newPos <= targetScore) {
+                p.pos = newPos;
+                moveHistory.push(last);
+                statusEl.innerHTML = `↪️ Redo for ${p.name}`;
+                renderPlayers();
+                updateUI();
+                saveData();
+            } else {
+                redoStack.push(last);
+                statusEl.innerHTML = `⚠️ Cannot redo - would exceed target`;
+            }
+        }
+
+        // =====================================================================
+        //  SKIP BOTS
+        // =====================================================================
+        function skipBotTurn() {
+            if (gameOver || isRolling) return;
+            if (players[currentTurn].isBot) {
+                clearInterval(timerInterval);
+                statusEl.innerHTML = `⏩ Skipped <span class="highlight">${players[currentTurn].name}</span> (Bot)`;
+                nextTurn();
+            } else {
+                statusEl.innerHTML = `⚠️ It's not a bot's turn!`;
+            }
+        }
+
+        // =====================================================================
+        //  DICE HISTORY
+        // =====================================================================
+        function updateDiceHistory() {
+            for (let i = 0; i < 5; i++) {
+                const el = document.getElementById(`hist${i+1}`);
+                if (el) {
+                    el.textContent = diceHistory[i] || '⚀';
+                    el.className = i === 0 ? 'recent' : '';
+                }
+            }
+        }
+
+        // =====================================================================
+        //  WINNER
+        // =====================================================================
+        function showWinner() {
+            const p = players[currentTurn];
+            winnerName.textContent = `${p.name} Wins! 🎉`;
+            const rate = p.gamesPlayed > 0 ? Math.round((scores[currentTurn] / p.gamesPlayed) * 100) : 0;
+            winnerStats.textContent = `🔥 ${scores[currentTurn]} wins • ${rate}% win rate • ${totalGames} total games • Streak: ${streakCount}`;
+            winnerOverlay.classList.add('show');
+            startFireworks();
+            playWinSound();
+            playBgMusic();
+            saveData();
+        }
+
+        // =====================================================================
+        //  FIREWORKS
+        // =====================================================================
+        let fwCanvas, fwCtx, fwParticles = [];
+        let fwRunning = false;
+
+        function startFireworks() {
+            fwCanvas = document.getElementById('fireworks');
+            if (!fwCanvas) return;
+            fwCanvas.width = window.innerWidth;
+            fwCanvas.height = window.innerHeight;
+            fwCtx = fwCanvas.getContext('2d');
+            fwParticles = [];
+            fwRunning = true;
+            for (let i = 0; i < 120; i++) {
+                createFWExplosion(Math.random() * fwCanvas.width, Math.random() * fwCanvas.height * 0.6);
+            }
+            animateFW();
+        }
+
+        function createFWExplosion(x, y) {
+            const colors = ['#ff6b6b', '#f7d44a', '#a855f7', '#22d3ee', '#34d399', '#f472b6', '#fb923c', '#ffffff',
+                '#ff00ff', '#00ffff', '#ff4500', '#7fff00'
+            ];
+            for (let i = 0; i < 40; i++) {
+                const a = Math.random() * 2 * Math.PI;
+                const s = Math.random() * 10 + 2;
+                fwParticles.push({
+                    x,
+                    y,
+                    vx: Math.cos(a) * s,
+                    vy: Math.sin(a) * s - 1,
+                    life: 1,
+                    decay: Math.random() * 0.025 + 0.005,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    size: Math.random() * 6 + 2,
+                    trail: []
+                });
+            }
+        }
+
+        function animateFW() {
+            if (!fwRunning) return;
+            fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+            for (let i = fwParticles.length - 1; i >= 0; i--) {
+                const p = fwParticles[i];
+                p.trail.push({ x: p.x, y: p.y });
+                if (p.trail.length > 8) p.trail.shift();
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.04;
+                p.life -= p.decay;
+                if (p.life <= 0) { fwParticles.splice(i, 1); continue; }
+                p.trail.forEach((t, idx) => {
+                    const alpha = (idx / p.trail.length) * p.life * 0.5;
+                    fwCtx.globalAlpha = alpha;
+                    fwCtx.beginPath();
+                    fwCtx.arc(t.x, t.y, p.size * 0.3 * (idx / p.trail.length), 0, 2 * Math.PI);
+                    fwCtx.fillStyle = p.color;
+                    fwCtx.fill();
+                });
+                fwCtx.globalAlpha = p.life;
+                fwCtx.shadowColor = p.color;
+                fwCtx.shadowBlur = 25;
+                fwCtx.beginPath();
+                fwCtx.arc(p.x, p.y, p.size * p.life, 0, 2 * Math.PI);
+                fwCtx.fillStyle = p.color;
+                fwCtx.fill();
+            }
+            fwCtx.globalAlpha = 1;
+            fwCtx.shadowBlur = 0;
+            if (fwParticles.length > 0) {
+                requestAnimationFrame(animateFW);
+            } else {
+                fwRunning = false;
+                setTimeout(() => {
+                    if (document.getElementById('winnerOverlay').classList.contains('show')) {
+                        startFireworks();
+                    }
+                }, 1500);
+            }
+        }
+
+        // =====================================================================
+        //  SAVE / LOAD
+        // =====================================================================
+        function saveData() {
+            try {
+                const data = {
+                    scores,
+                    totalGames,
+                    streakCount,
+                    lastWinner,
+                    players: players.map(p => ({ gamesPlayed: p.gamesPlayed, wins: p.wins, streak: p.streak })),
+                    achievements,
+                    isDayMode,
+                    soundEnabled,
+                    speedMode,
+                    gameMode,
+                    targetScore,
+                    timerDuration,
+                    currentBoardTheme,
+                    playerColor: players[0].color,
+                    chatMessages,
+                    diceHistory,
+                    currentLang
+                };
+                localStorage.setItem('mlgLudoData', JSON.stringify(data));
+            } catch (e) {}
+        }
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem('mlgLudoData');
+                if (!raw) return;
+                const data = JSON.parse(raw);
+                if (data.scores) scores = data.scores;
+                if (data.totalGames) totalGames = data.totalGames;
+                if (data.streakCount !== undefined) streakCount = data.streakCount;
+                if (data.lastWinner !== undefined) lastWinner = data.lastWinner;
+                if (data.players) {
+                    data.players.forEach((p, i) => {
+                        if (players[i]) { players[i].gamesPlayed = p.gamesPlayed || 0;
+                            players[i].wins = p.wins || 0;
+                            players[i].streak = p.streak || 0; }
+                    });
+                }
+                if (data.achievements) achievements = data.achievements;
+                if (data.isDayMode) { isDayMode = data.isDayMode;
+                    document.body.classList.toggle('day-mode', isDayMode);
+                    document.getElementById('themeBtn').textContent = isDayMode ? '🌙' : '☀️'; }
+                if (data.soundEnabled !== undefined) { soundEnabled = data.soundEnabled;
+                    document.getElementById('soundBtn').textContent = soundEnabled ? '🔊' : '🔇'; }
+                if (data.speedMode !== undefined) { speedMode = data.speedMode;
+                    document.getElementById('speedBtn').textContent = speedMode ? '⚡' : '🐢'; }
+                if (data.gameMode) { gameMode = data.gameMode;
+                    document.getElementById('modeSelect').value = gameMode;
+                    setMode(gameMode); }
+                if (data.targetScore) { targetScore = data.targetScore;
+                    document.getElementById('targetScore').value = targetScore; }
+                if (data.timerDuration) { timerDuration = data.timerDuration;
+                    document.getElementById('timerSetting').value = timerDuration; }
+                if (data.currentBoardTheme) { currentBoardTheme = data.currentBoardTheme;
+                    document.getElementById('boardTheme').value = currentBoardTheme;
+                    changeBoardTheme(currentBoardTheme); }
+                if (data.playerColor) { players[0].color = data.playerColor;
+                    document.getElementById('playerColor').value = data.playerColor; }
+                if (data.chatMessages) chatMessages = data.chatMessages;
+                if (data.diceHistory) { diceHistory = data.diceHistory;
+                    updateDiceHistory(); }
+                if (data.currentLang) { currentLang = data.currentLang;
+                    document.getElementById('langSelect').value = currentLang;
+                    changeLanguage(currentLang); }
+                renderChat();
+                updateScores();
+            } catch (e) {}
+        }
+
+        // =====================================================================
+        //  RESTART
+        // =====================================================================
+        function restartGame() {
+            players.forEach(p => p.pos = 0);
+            currentTurn = 0;
+            gameOver = false;
+            isRolling = false;
+            moveHistory = [];
+            redoStack = [];
+            diceHistory = [];
+            updateDiceHistory();
+            winnerOverlay.classList.remove('show');
+            fwRunning = false;
+            if (fwCtx) fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+            diceValueEl.textContent = '⚀';
+            diceNumberEl.textContent = '-';
+            rollBtn.disabled = false;
+            clearInterval(timerInterval);
+            buildBoard();
+            updateUI();
+            statusEl.innerHTML = '🔄 Game restarted! Click <span class="highlight">Roll</span> to begin.';
+            saveData();
+            if (players[0].isBot && (gameMode === 'bot' || gameMode === '2p')) {
+                setTimeout(() => rollDice(), 500);
+            }
+        }
+
+        // =====================================================================
+        //  INIT
+        // =====================================================================
+        function init() {
+            initParticles();
+            loadData();
+            buildBoard();
+            updateUI();
+            document.getElementById('modeSelect').value = gameMode;
+            setMode(gameMode);
+            if (players[0].isBot && (gameMode === 'bot' || gameMode === '2p')) {
+                setTimeout(() => rollDice(), 600);
+            }
+            document.addEventListener('click', () => { initAudio();
+                playBgMusic(); });
+            setTimeout(() => {
+                const msgs = ['👋 Welcome to MLG LUDO!', '🎯 Roll the dice to start!', '🤖 Bots are ready to play!',
+                    '🏆 First to 100 wins!', '💬 Chat with other players!'
+                ];
+                msgs.forEach((m, i) => {
+                    setTimeout(() => {
+                        chatMessages.push({ player: '🎮 MLG LUDO', msg: m, time: new Date()
+                            .toLocaleTimeString() });
+                        renderChat();
+                    }, i * 800 + 500);
+                });
+            }, 1000);
+
+            console.log('🎮 MLG LUDO loaded!');
+            console.log('👨‍💻 Made by MUBASHIR THE CODER 💸');
+            console.log('🎯 Mode:', gameMode);
+            console.log('🤖 Bots:', players.filter(p => p.isBot).map(p => p.name));
+            console.log('🏆 Achievements:', achievements.length);
+        }
+
+        window.addEventListener('resize', () => {
+            if (pCanvas) { pCanvas.width = window.innerWidth;
+                pCanvas.height = window.innerHeight; }
+            if (fwCanvas) { fwCanvas.width = window.innerWidth;
+                fwCanvas.height = window.innerHeight; }
+        });
+
+        init();
+    </script>
+</body>
+</html>
